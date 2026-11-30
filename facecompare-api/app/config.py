@@ -7,7 +7,7 @@ class Settings(BaseSettings):
 
     insightface_url: str = "http://localhost:8080"
     insightface_api_key: str | None = None
-    service_api_key: str | None = None
+    facecompare_api_key: str | None = None
 
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str | None = None
