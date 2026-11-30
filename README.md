@@ -64,6 +64,7 @@ Variables serveur:
 - STRIPE_SECRET_KEY
 - STRIPE_WEBHOOK_SECRET
 - FACECOMPARE_API_URL
+- FACECOMPARE_API_KEY
 
 Les secrets ne doivent jamais être préfixés par NEXT_PUBLIC_ ni commités.
 

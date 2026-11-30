@@ -1,9 +1,9 @@
 import json
+import hmac
 import uuid
 from datetime import datetime, timezone
 import os
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -36,13 +36,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+async def require_service_key(authorization: str | None = Header(default=None)) -> None:
+    expected = settings.facecompare_api_key
+    if not expected:
+        raise HTTPException(status_code=503, detail="FaceCompare service API key is not configured")
+    scheme, _, supplied = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="Valid service bearer token required")
 
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 if os.path.exists(static_dir):
@@ -67,7 +67,7 @@ async def health_check():
         app_version=settings.app_version,
     )
 
-@app.post("/api/v1/verify", response_model=VerificationResponse)
+@app.post("/api/v1/verify", response_model=VerificationResponse, dependencies=[Depends(require_service_key)])
 async def verify_identity(
     source_image: UploadFile = File(..., description="ID / Passport photo"),
     target_image: UploadFile = File(..., description="Live selfie photo"),
@@ -135,7 +135,7 @@ async def verify_identity(
         created_at=now_iso,
     )
 
-@app.post("/api/v1/enroll", response_model=EnrollmentResponse)
+@app.post("/api/v1/enroll", response_model=EnrollmentResponse, dependencies=[Depends(require_service_key)])
 async def enroll_identity(
     image: UploadFile = File(...),
     person_id: str = Form(...),
@@ -196,7 +196,7 @@ async def enroll_identity(
         created_at=now_iso,
     )
 
-@app.post("/api/v1/search", response_model=SearchResponse)
+@app.post("/api/v1/search", response_model=SearchResponse, dependencies=[Depends(require_service_key)])
 async def search_identity(
     image: UploadFile = File(...),
     tenant_id: str = Form(...),
@@ -252,7 +252,7 @@ async def search_identity(
         processing_ms=processing_ms,
     )
 
-@app.get("/api/v1/verifications/{verification_id}", response_model=VerificationAuditDetail)
+@app.get("/api/v1/verifications/{verification_id}", response_model=VerificationAuditDetail, dependencies=[Depends(require_service_key)])
 async def get_verification(verification_id: str):
     try:
         point = await qdrant_service.get_verification_audit(verification_id)

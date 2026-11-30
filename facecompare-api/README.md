@@ -66,6 +66,12 @@ Microservice de vérification d'identité (KYC) et de recherche d'empreinte faci
 
 ---
 
+## 🔐 Authentification interservices
+
+Les routes biométriques (`/api/v1/verify`, `/api/v1/enroll`, `/api/v1/search` et l'audit) exigent désormais `Authorization: Bearer <FACECOMPARE_API_KEY>`. La clé doit être identique côté FaceCompare API, backend Be.Vision et agent Edge. Ne jamais l'exposer dans le navigateur ni la commiter.
+
+Créer une clé aléatoire, par exemple avec `openssl rand -hex 32`, puis renseigner `FACECOMPARE_API_KEY` dans les fichiers `.env` correspondants.
+
 ## 📦 Lancement avec Docker Compose
 
 ```bash

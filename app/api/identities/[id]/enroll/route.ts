@@ -8,7 +8,8 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
   const auth=await getApiContext();
   if(!auth.ok) return NextResponse.json({error:auth.error},{status:auth.status});
   const facecompare=process.env.FACECOMPARE_API_URL;
-  if(!facecompare) return NextResponse.json({error:"Le moteur de vision n'est pas configuré sur cet environnement."},{status:503});
+  const facecompareKey=process.env.FACECOMPARE_API_KEY;
+  if(!facecompare || !facecompareKey) return NextResponse.json({error:"Le moteur de vision ou sa clé de service n'est pas configuré sur cet environnement."},{status:503});
 
   const {id}=await params;
   const incoming=await req.formData();
@@ -19,6 +20,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
   const s=await createServerClient();
   const {data:identity,error:identityError}=await s.from("identities").select("id,display_name,external_id,metadata").eq("id",id).eq("tenant_id",auth.context.tenant!.id).single();
   if(identityError||!identity) return NextResponse.json({error:"Personne introuvable."},{status:404});
+  if(identity.metadata?.consent_recorded!==true) return NextResponse.json({error:"Enrôlement bloqué : enregistrez le consentement ou la base légale appropriée avant de traiter cette donnée biométrique."},{status:409});
 
   const fd=new FormData();
   fd.append("image",image,image.name);
@@ -29,7 +31,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
   fd.append("metadata",JSON.stringify(identity.metadata||{}));
 
   try {
-    const response=await withTimeout(fetch(facecompare.replace(/\/$/,"")+"/api/v1/enroll",{method:"POST",body:fd,signal:AbortSignal.timeout(25000)}),27000);
+    const response=await withTimeout(fetch(facecompare.replace(/\/$/,"")+"/api/v1/enroll",{method:"POST",body:fd,headers:{Authorization:"Bearer "+facecompareKey},signal:AbortSignal.timeout(25000)}),27000);
     const body=await response.json().catch(()=>({}));
     if(!response.ok) return NextResponse.json({error:body.detail||body.error||"Enrôlement refusé par le moteur de vision."},{status:502});
 
