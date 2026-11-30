@@ -22,7 +22,7 @@ export default async function PeoplePage() {
     <div className="page-wrap">
       <PeopleManager
         initialPeople={q.data || []}
-        engineConfigured={Boolean(process.env.FACECOMPARE_API_URL)}
+        engineConfigured={Boolean(process.env.FACECOMPARE_API_URL && process.env.FACECOMPARE_API_KEY)}
       />
     </div>
   );
