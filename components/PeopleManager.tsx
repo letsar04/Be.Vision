@@ -109,6 +109,7 @@ export function PeopleManager({ initialPeople, engineConfigured }: { initialPeop
   const [show, setShow] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [enrollingId, setEnrollingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
@@ -160,15 +161,18 @@ export function PeopleManager({ initialPeople, engineConfigured }: { initialPeop
       return;
     }
     setMessage("");
+    setEnrollingId(id);
     const fd = new FormData();
     fd.append("image", file);
     try {
-      const r = await fetch("/api/identities/" + id + "/enroll", { method: "POST", body: fd });
+      const r = await fetch("/api/identities/" + id + "/enroll", { method: "POST", body: fd, signal: AbortSignal.timeout(35000) });
       const b = await r.json();
       if (!r.ok) throw new Error(b.error || "Enrôlement impossible");
       setMessage("Empreinte enregistrée. La personne peut maintenant être reconnue par le moteur vision.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Le moteur de vision ne répond pas.");
+    } finally {
+      setEnrollingId(null);
     }
   }
 
@@ -210,6 +214,7 @@ export function PeopleManager({ initialPeople, engineConfigured }: { initialPeop
       const failures: string[] = [];
       let enrolled = 0;
       let withoutPhoto = 0;
+      let completed = 0;
 
       const jobs = results.filter((item) => item.action !== "skipped");
       let cursor = 0;
@@ -222,22 +227,28 @@ export function PeopleManager({ initialPeople, engineConfigured }: { initialPeop
 
           if (!photo) {
             withoutPhoto++;
+            completed++;
+            setImportProgress(`Enrôlement biométrique : ${completed}/${jobs.length} traités…`);
             continue;
           }
 
-          setImportProgress(`Enrôlement biométrique : ${Math.min(cursor, jobs.length)}/${jobs.length}…`);
+          setImportProgress(`Enrôlement biométrique : ${completed + 1}/${jobs.length}…`);
           const fd = new FormData();
           fd.append("image", photo);
           try {
             const enrollResponse = await fetch("/api/identities/" + job.identity_id + "/enroll", {
               method: "POST",
               body: fd,
+              signal: AbortSignal.timeout(35000),
             });
             const enrollBody = await enrollResponse.json();
             if (!enrollResponse.ok) throw new Error(enrollBody.error || "Enrôlement refusé.");
             enrolled++;
           } catch (error) {
             failures.push(`${job.external_id} — ${error instanceof Error ? error.message : "enrôlement échoué"}`);
+          } finally {
+            completed++;
+            setImportProgress(`Enrôlement biométrique : ${completed}/${jobs.length} traités…`);
           }
         }
       }
@@ -420,8 +431,8 @@ export function PeopleManager({ initialPeople, engineConfigured }: { initialPeop
             <td>
               {engineConfigured ? (
                 <label className="btn btn-secondary btn-small" style={{display:"inline-flex"}}>
-                  <Upload size={13}/> Enrôler
-                  <input type="file" accept="image/*" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void enroll(p.id,f)}}/>
+                  <Upload size={13}/> {enrollingId===p.id?"Enrôlement…":"Enrôler"}
+                  <input type="file" accept="image/*" hidden disabled={enrollingId!==null} onChange={e=>{const f=e.target.files?.[0];if(f)void enroll(p.id,f)}}/>
                 </label>
               ) : (
                 <span className="badge badge-neutral">Moteur hors ligne</span>
