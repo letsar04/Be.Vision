@@ -37,7 +37,7 @@ app = FastAPI(
 )
 
 async def require_service_key(authorization: str | None = Header(default=None)) -> None:
-    expected = settings.service_api_key
+    expected = settings.facecompare_api_key
     if not expected:
         raise HTTPException(status_code=503, detail="FaceCompare service API key is not configured")
     scheme, _, supplied = (authorization or "").partition(" ")
