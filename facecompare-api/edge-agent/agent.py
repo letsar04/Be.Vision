@@ -11,6 +11,7 @@ TENANT_ID=os.environ["TENANT_ID"]
 CAMERA_ID=os.environ["CAMERA_ID"]
 SOURCE_URI=os.environ["SOURCE_URI"]
 FACECOMPARE_URL=os.environ.get("FACECOMPARE_URL","http://facecompare-api:8000").rstrip("/")
+FACECOMPARE_API_KEY=os.environ["FACECOMPARE_API_KEY"]
 ZONE=os.environ.get("ZONE","")
 CAMERA_ROLE=os.environ.get("CAMERA_ROLE","entry")
 FRAME_INTERVAL=float(os.environ.get("FRAME_INTERVAL_SECONDS","1.5"))
@@ -46,7 +47,7 @@ def recognize(frame):
     files={"image":("frame.jpg",jpeg.tobytes(),"image/jpeg")}
     data={"tenant_id":TENANT_ID,"limit":"3"}
     with httpx.Client(timeout=15) as client:
-        r=client.post(FACECOMPARE_URL+"/api/v1/search",files=files,data=data)
+        r=client.post(FACECOMPARE_URL+"/api/v1/search",files=files,data=data,headers={"Authorization":"Bearer "+FACECOMPARE_API_KEY})
         r.raise_for_status()
         body=r.json()
     matches=body.get("matches",[])
