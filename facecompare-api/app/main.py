@@ -4,7 +4,6 @@ import uuid
 from datetime import datetime, timezone
 import os
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -35,14 +34,6 @@ app = FastAPI(
     version=settings.app_version,
     description="Identity and vision microservice powered by InsightFace and Qdrant",
     lifespan=lifespan,
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
 )
 
 async def require_service_key(authorization: str | None = Header(default=None)) -> None:
