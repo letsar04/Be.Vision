@@ -6,7 +6,7 @@ export async function GET() {
     supabase: Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY),
     supabaseAdmin: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
     stripe: Boolean(process.env.STRIPE_SECRET_KEY),
-    facecompare: Boolean(process.env.FACECOMPARE_API_URL),
+    facecompare: Boolean(process.env.FACECOMPARE_API_URL && process.env.FACECOMPARE_API_KEY),
   };
 
   return NextResponse.json({
